@@ -9,5 +9,5 @@ __pycache__/
 *.py[cod]
 
 # Processed data and generated files
-data/processed/
-data/raw/
+data/processati/*
+data/processati/ .gitkeep
