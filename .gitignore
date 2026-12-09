@@ -10,4 +10,4 @@ __pycache__/
 
 # Processed data and generated files
 data/processati/*
-data/processati/ .gitkeep
+!data/processati/.gitkeep

@@ -11,7 +11,7 @@ from src.processing_doc.pdf_loader import load_pdf_pages, save_pages_to_jsonl, l
 
 data_dir = os.path.dirname(os.path.dirname(os.path.abspath(pdf_path)))
 output_dir = os.path.join(data_dir, "processati")
-output_path = os.path.join(output_dir, "extracted_pages1.jsonl")
+output_path = os.path.join(output_dir, "extracted_pages.jsonl")
 
 
 

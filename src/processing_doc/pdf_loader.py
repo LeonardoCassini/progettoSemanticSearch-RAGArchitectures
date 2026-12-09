@@ -1,3 +1,4 @@
+from email.mime import text
 import re
 
 import pdfplumber
@@ -61,9 +62,7 @@ def load_pdf_pages(pdf_path: str,page_numbers: Iterable[int] | None = None) -> l
             ]
 
             if invalid_pages:
-                raise ValueError(
-                    f"Invalid PDF page numbers: {invalid_pages}"
-                )
+                raise ValueError(f"Invalid PDF page numbers: {invalid_pages}")
 
             selected_pages = requested_pages
 
@@ -78,23 +77,54 @@ def load_pdf_pages(pdf_path: str,page_numbers: Iterable[int] | None = None) -> l
             text = page.extract_text() or ""
             find_tables = page.find_tables()
 
-            # Individua le didascalie delle figure
-            figure_matches = re.findall(r"(?m)^\s*FIGURE\s+\d+\.\d+\b", text)
+            # Individuazione delle intestazioni delle figure
+            figure_matches = re.findall(r"(?m)^\s*FIGURE\s+\d+\.\d+\b",text)
             figures.extend(figure_matches)
-            box_matches = re.findall(r"(?m)^\s*BOX\s+\d+\.\d+\b", text)
+
+            # Individuazione delle intestazioni BOX ed EXAMPLE
+            box_matches = re.findall(r"(?m)^\s*BOX\s+\d+\.\d+\b",text)
+
+            example_matches = re.findall(r"(?m)^\s*EXAMPLE\s+\d+\.\d+\b",text)
+
+            # Gestione degli EXAMPLE ruotati
+            reversed_examples = re.findall(r"(?m)^\s*(\d+\.\d+)\s+ELPMAXE\b",text)
+
             boxes.extend(box_matches)
-            example_matches = re.findall(r"(?m)^\s*EXAMPLE\s+\d+\.\d+\b", text)
             boxes.extend(example_matches)
+            boxes.extend(
+                f"EXAMPLE {number}"
+                for number in reversed_examples
+            )
+
             has_figure = bool(figure_matches)
+
             has_table = bool(re.search(r"TABLE\s+\d+\.\d+", text))
 
+            # Classificazione delle regioni
             for table in find_tables:
-                region = page.crop(table.bbox)
+
+                x0, top, x1, bottom = table.bbox
+
+                # Cerchiamo l'intestazione TABLE sopra la regione
+                region = page.crop(
+                    (0, max(0, top - 70), page.width, top)
+                )
                 content = region.extract_text() or ""
 
-                if has_figure and not has_table:
+                # Estraiamo il contenuto della regione
+                region_inside = page.crop(table.bbox)
+                content_inside = region_inside.extract_text() or ""
+
+                # Verifichiamo se la regione appartiene a un BOX o EXAMPLE
+                is_box_or_example = bool(re.search(r"(?m)^\s*(?:BOX|EXAMPLE)\s+\d+\.\d+\b",content_inside))
+
+                if is_box_or_example:
                     continue
-                else:
+
+                elif has_figure and not has_table:
+                    continue
+
+                elif re.search(r"TABLE\s+\d+\.\d+", content):
                     tables.append(table.extract())
             print(f"Pagina {page_number}: "f"figura rilevata={has_figure}, "f"regioni trovate={len(find_tables)}")
 

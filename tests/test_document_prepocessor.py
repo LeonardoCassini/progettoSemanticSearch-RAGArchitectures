@@ -10,7 +10,7 @@ data_dir = os.path.join(project_dir, "data", "processati")
 
 input_path = os.path.join(
     data_dir,
-    "extracted_pages1.jsonl"
+    "extracted_pages.jsonl"
 )
 
 output_path = os.path.join(
